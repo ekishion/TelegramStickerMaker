@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   BOT_TOKEN_PATTERN,
   assertBotToken,
+  batchUploadStickerBuffers,
   uploadStickerBuffer
 } from '@server/services/telegramService'
 
@@ -55,7 +56,9 @@ describe('uploadStickerBuffer', () => {
     const payload = Uint8Array.from([1, 2, 3, 4])
     const result = await uploadStickerBuffer(VALID_TOKEN, '12345678', 'sticker.webp', Buffer.from(payload), 'static')
 
-    expect(result).toEqual({ ok: true, result: { file_id: 'f1' } })
+    // The File object (Telegram's `result`), not the { ok, result } envelope:
+    // callers read file_id off it to build the InputSticker.
+    expect(result).toEqual({ file_id: 'f1' })
     expect(calls).toHaveLength(1)
     expect(calls[0].url).toBe(`https://api.telegram.org/bot${encodeURIComponent(VALID_TOKEN)}/uploadStickerFile`)
 
@@ -80,5 +83,71 @@ describe('uploadStickerBuffer', () => {
     await expect(
       uploadStickerBuffer(VALID_TOKEN, '12345678', 'sticker.webp', Buffer.from([1]), 'static')
     ).rejects.toThrowError(/Too Many Requests/)
+  })
+
+  it('keeps the real status on a non-retryable API error instead of relabelling it', async () => {
+    let attempts = 0
+    vi.stubGlobal('fetch', async () => {
+      attempts++
+      return new Response(
+        JSON.stringify({ ok: false, error_code: 400, description: "Bad Request: can't parse InputSticker" }),
+        { status: 400 }
+      )
+    })
+
+    await expect(
+      uploadStickerBuffer(VALID_TOKEN, '12345678', 'sticker.webp', Buffer.from([1]), 'static')
+    ).rejects.toMatchObject({ status: 400 })
+    // A 400 is a client error: it must not be retried, nor reported as a
+    // network failure (503), which is what hid the real cause before.
+    expect(attempts).toBe(1)
+  })
+})
+
+describe('batchUploadStickerBuffers', () => {
+  it('sends the uploaded file_id as the InputSticker sticker field', async () => {
+    const calls: { method: string; body: any }[] = []
+
+    vi.stubGlobal('fetch', async (input: string, init: RequestInit) => {
+      const method = String(input).split('/').pop()!
+      let body: any = init.body
+      if (typeof body === 'string') body = JSON.parse(body)
+      calls.push({ method, body })
+
+      if (method === 'getMe') {
+        return new Response(JSON.stringify({ ok: true, result: { username: 'test_bot' } }), { status: 200 })
+      }
+      if (method === 'uploadStickerFile') {
+        return new Response(JSON.stringify({ ok: true, result: { file_id: 'FILE_ID_42' } }), { status: 200 })
+      }
+      if (method === 'getStickerSet') {
+        return new Response(
+          JSON.stringify({ ok: false, error_code: 400, description: 'Bad Request: STICKERSET_INVALID' }),
+          { status: 400 }
+        )
+      }
+      return new Response(JSON.stringify({ ok: true, result: true }), { status: 200 })
+    })
+
+    const result = await batchUploadStickerBuffers(
+      VALID_TOKEN,
+      '12345678',
+      'testpack',
+      'Test Pack',
+      [{ name: 'sticker.webp', buffer: Buffer.from([1, 2, 3]), format: 'static' }],
+      '🙂'
+    )
+
+    expect(result.success).toHaveLength(1)
+    expect(result.failed).toHaveLength(0)
+
+    const createCall = calls.find(call => call.method === 'createNewStickerSet')
+    expect(createCall).toBeDefined()
+    // Regression: this used to be undefined (the response envelope was read
+    // instead of its `result`), so Telegram answered
+    // "can't parse InputSticker: sticker not found".
+    expect(createCall!.body.stickers[0].sticker).toBe('FILE_ID_42')
+    expect(createCall!.body.stickers[0].format).toBe('static')
+    expect(result.packUrl).toBe('https://t.me/addstickers/testpack_by_test_bot')
   })
 })

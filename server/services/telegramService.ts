@@ -95,14 +95,14 @@ async function withRetry<T>(label: string, run: () => Promise<T>): Promise<T> {
 
 async function callTelegramApi(botToken: string, method: string, params: Record<string, any> = {}) {
   return await withRetry(`Telegram API ${method}`, async () => {
+    let response: Response
     try {
-      const response = await fetch(telegramUrl(botToken, method), {
+      response = await fetch(telegramUrl(botToken, method), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(params),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
       })
-      return await parseResponse(response, method)
     } catch (fetchError: any) {
       if (fetchError?.name === 'TimeoutError') {
         const timeoutError: any = new Error(`Telegram API ${method} timed out after ${REQUEST_TIMEOUT_MS}ms`)
@@ -113,6 +113,11 @@ async function callTelegramApi(botToken: string, method: string, params: Record<
       networkError.status = 503
       throw networkError
     }
+
+    // Outside the transport try/catch: parseResponse errors carry the real
+    // Telegram status (400/403/...), which must not be relabelled as 503 and
+    // must not be retried.
+    return await parseResponse(response, method)
   })
 }
 
@@ -139,13 +144,13 @@ export async function uploadStickerBuffer(
     form.append('sticker', new File([Uint8Array.from(stickerBuffer)], fileName, { type: stickerContentType(fileName) }))
     form.append('sticker_format', stickerFormat)
 
+    let response: Response
     try {
-      const response = await fetch(telegramUrl(botToken, 'uploadStickerFile'), {
+      response = await fetch(telegramUrl(botToken, 'uploadStickerFile'), {
         method: 'POST',
         body: form,
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
       })
-      return await parseResponse(response, 'uploadStickerFile')
     } catch (fetchError: any) {
       if (fetchError?.name === 'TimeoutError') {
         const timeoutError: any = new Error(`uploadStickerFile timed out after ${REQUEST_TIMEOUT_MS}ms`)
@@ -156,6 +161,14 @@ export async function uploadStickerBuffer(
       networkError.status = 503
       throw networkError
     }
+
+    // Keep parseResponse outside the transport try/catch: its errors carry the
+    // real Telegram status (e.g. 400) and must not be relabelled as network
+    // failures, which would also make a non-retryable 400 get retried.
+    const parsed = await parseResponse(response, 'uploadStickerFile')
+    // Return the File object itself (Telegram's `result`), not the envelope.
+    // Callers read `file_id` from it to build the InputSticker.
+    return parsed.result
   })
 }
 
@@ -186,9 +199,6 @@ export async function createStickerSet(botToken: string, userId: string, name: s
     title,
     stickers
   })
-  if (!result.ok) {
-    throw new Error(result.description || 'Failed to create sticker set')
-  }
   return result.result
 }
 
@@ -198,21 +208,20 @@ export async function addStickerToSet(botToken: string, userId: string, name: st
     name,
     sticker
   })
-  if (!result.ok) {
-    throw new Error(result.description || 'Failed to add sticker to set')
-  }
   return result.result
 }
 
 export async function getStickerSet(botToken: string, name: string) {
-  const result = await callTelegramApi(botToken, 'getStickerSet', { name })
-  if (!result.ok) {
-    if (result.description?.includes('STICKERSET_INVALID')) {
+  try {
+    return await callTelegramApi(botToken, 'getStickerSet', { name })
+  } catch (error: any) {
+    // A missing set is an expected state (first upload into a new pack), not a
+    // failure. parseResponse throws with the Telegram description.
+    if (String(error?.message || '').includes('STICKERSET_INVALID')) {
       return null
     }
-    throw new Error(result.description || 'Failed to get sticker set')
+    throw error
   }
-  return result.result
 }
 
 export interface BatchStickerInput {
@@ -268,6 +277,9 @@ export async function batchUploadStickerBuffers(
     const sticker = stickers[i]!
     try {
       const uploadedFile = await uploadStickerBuffer(botToken, userId, sticker.name, sticker.buffer, sticker.format)
+      if (!uploadedFile?.file_id) {
+        throw new Error(`uploadStickerFile returned no file_id for ${sticker.name}`)
+      }
       const emojiList = sticker.emojis?.length ? sticker.emojis : [emoji]
       const inputSticker = {
         sticker: uploadedFile.file_id,
