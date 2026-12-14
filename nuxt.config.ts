@@ -42,7 +42,15 @@ export default defineNuxtConfig({
     pageTransition: { name: 'page', mode: 'out-in' }
   },
   nitro: {
-    preset: 'vercel'
+    preset: 'vercel',
+    // lucide-vue-next ships no `exports` map, only `main` pointing at its CJS
+    // build. The server chunks `import` it, so Node resolves the bare specifier
+    // through `main` → CJS, whose `require('vue')` then hits vue's ESM
+    // `index.mjs` and throws ERR_REQUIRE_ESM on Vercel's runtime. Inlining the
+    // package makes the bundler use its ESM `module` build instead.
+    externals: {
+      inline: ['lucide-vue-next']
+    }
   },
   // Nuxt merges `webworker` into the app lib, which loads a second copy of every
   // DOM interface. With both present, browser code (ResizeObserver, CSSRule, …)
