@@ -20,22 +20,22 @@
     "@ffmpeg/core": "^0.12.10",
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
-    "@fontsource-variable/jetbrains-mono": "^5.3.0",
-    "@fontsource-variable/noto-sans-sc": "^5.3.1",
-    "@fontsource-variable/space-grotesk": "^5.3.0",
-    "@fontsource-variable/unbounded": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/noto-sans-sc": "^5.3.2",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@fontsource-variable/unbounded": "^5.3.1",
     "@pinia/nuxt": "^1.0.3",
     "lucide-vue-next": "^1.0.0",
-    "nuxt": "^4.7.0",
+    "nuxt": "^4.7.1",
     "pinia": "^4.0.3",
-    "vue": "^3.5.45",
-    "vue-router": "^5.5.0"
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "typescript": "5.9.3",
     "vitest": "^5.1.0",
-    "vue-tsc": "3.3.14"
+    "vue-tsc": "3.4.1"
   },
   "overrides": {
     "@simple-git/argv-parser": "^2.0.1",
