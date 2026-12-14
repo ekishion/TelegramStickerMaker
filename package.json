@@ -42,9 +42,11 @@
     "esbuild": "^0.28.1",
     "glob": "^14.0.6",
     "launch-editor": "^2.14.1",
-    "minimatch": "^11.0.9",
+    "minimatch": "^11.0.10",
     "shell-quote": "^1.8.4",
     "simple-git": "^4.0.2",
+    "tar": "^8.1.8",
+    "terser": "^5.51.4",
     "vite": "^8.2.0",
     "ws": "^8.21.0"
   }
