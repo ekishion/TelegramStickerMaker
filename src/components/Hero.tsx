@@ -1,66 +1,113 @@
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
-import { StickerCanvas } from './StickerCanvas'
-import { useMagnetic } from '../hooks/useMagnetic'
+import { ArrowRight, Clapperboard, ImagePlus, Send, Sparkles } from 'lucide-react'
+import type { WorkbenchTab } from '../lib/tabs'
 
-export function Hero() {
-  const primaryRef = useMagnetic<HTMLAnchorElement>(0.18)
+interface HeroProps {
+  onOpenApp: (tab?: WorkbenchTab) => void
+}
 
+export function Hero({ onOpenApp }: HeroProps) {
   return (
     <section className="hero" id="top">
-      <StickerCanvas />
+      <div className="hero-bg" aria-hidden="true">
+        <div className="hero-grid" />
+        <span className="aurora aurora-a" />
+        <span className="aurora aurora-b" />
+        <span className="aurora aurora-c" />
+      </div>
+
       <div className="hero-inner">
-        <p className="hero-kicker">
-          <span className="kicker-dot" />
-          TELEGRAM STICKER ATELIER
-          <span className="kicker-sep">/</span>
-          浏览器本地铸造
-        </p>
+        <span className="hero-badge">
+          <span className="hero-badge-icon">
+            <Sparkles size={13} strokeWidth={2.2} />
+          </span>
+          本地优先 · 浏览器内完成转码
+        </span>
 
         <h1 className="hero-title">
-          <span className="hero-line">IMAGES IN.</span>
-          <span className="hero-line hero-line-serif">
-            <em>Stickers</em> out.
-          </span>
+          把图片、GIF 和视频，变成 <span className="grad">Telegram 贴纸</span>。
         </h1>
 
-        <div className="hero-bottom">
-          <p className="hero-lead">
-            把图片、GIF 与视频压成符合 Telegram 规格的贴纸。转码全程在你的浏览器里发生，
-            服务器只负责把你的作品交给 Bot。
-          </p>
-          <div className="hero-actions">
-            <a ref={primaryRef} className="btn btn-primary" href="#studio">
-              进入工作台
-              <ArrowDownRight size={18} strokeWidth={2.2} />
-            </a>
-            <a className="btn btn-ghost" href="#specs">
-              查看规格
-              <ArrowUpRight size={16} strokeWidth={2} />
-            </a>
-          </div>
+        <p className="hero-lead">
+          无需安装，无需上传原文件。静态与动态贴纸在浏览器本地压制，符合 512px / 3s / 256KB 的官方规范，
+          一键通过 Bot 发布到你的贴纸包。
+        </p>
+
+        <button className="prompt-bar" type="button" onClick={() => onOpenApp()}>
+          <span className="prompt-bar-icon">
+            <Sparkles size={17} strokeWidth={2} />
+          </span>
+          <span className="prompt-bar-text">拖入图片、GIF 或视频，即刻制作贴纸…</span>
+          <span className="prompt-bar-go">
+            <ArrowRight size={18} strokeWidth={2.2} />
+          </span>
+        </button>
+
+        <div className="hero-chips">
+          <button className="hero-chip" type="button" onClick={() => onOpenApp('static')}>
+            <ImagePlus size={15} strokeWidth={2} />
+            静态贴纸 · 512px
+          </button>
+          <button className="hero-chip" type="button" onClick={() => onOpenApp('video')}>
+            <Clapperboard size={15} strokeWidth={2} />
+            动态贴纸 · VP9 · 3s
+          </button>
+          <button className="hero-chip" type="button" onClick={() => onOpenApp('transmit')}>
+            <Send size={15} strokeWidth={2} />
+            Bot 上传
+          </button>
         </div>
 
-        <div className="hero-meta">
-          <div className="meta-item">
-            <span className="meta-num">01</span>
-            <span className="meta-label">静态贴纸</span>
-            <small>PNG / JPG / WEBP → 512px</small>
-          </div>
-          <div className="meta-item">
-            <span className="meta-num">02</span>
-            <span className="meta-label">动态贴纸</span>
-            <small>GIF / MP4 / WEBM → VP9</small>
-          </div>
-          <div className="meta-item">
-            <span className="meta-num">03</span>
-            <span className="meta-label">Bot 上传</span>
-            <small>批量创建或追加贴纸包</small>
+        <div className="hero-preview" aria-hidden="true">
+          <div className="hero-preview-inner">
+            <div className="preview-bar">
+              <div className="preview-dots">
+                <span className="preview-dot" />
+                <span className="preview-dot" />
+                <span className="preview-dot" />
+              </div>
+              <div className="preview-tabs">
+                <span className="preview-tab active">
+                  <ImagePlus size={12} strokeWidth={2} />
+                  静态
+                </span>
+                <span className="preview-tab">
+                  <Clapperboard size={12} strokeWidth={2} />
+                  动态
+                </span>
+                <span className="preview-tab">
+                  <Send size={12} strokeWidth={2} />
+                  传输
+                </span>
+              </div>
+            </div>
+            <div className="preview-body">
+              <div className="preview-card">
+                <span className="preview-thumb">
+                  <ImagePlus size={26} strokeWidth={1.6} />
+                </span>
+                <strong>photo-01.png</strong>
+                <span>512 × 512 · 4.2 KB</span>
+                <span className="preview-bar-fill"><i /></span>
+              </div>
+              <div className="preview-card">
+                <span className="preview-thumb b">
+                  <Clapperboard size={26} strokeWidth={1.6} />
+                </span>
+                <strong>motion.gif</strong>
+                <span>VP9 · 3.0s · 184 KB</span>
+                <span className="preview-bar-fill short"><i /></span>
+              </div>
+              <div className="preview-card">
+                <span className="preview-thumb c">
+                  <Send size={26} strokeWidth={1.6} />
+                </span>
+                <strong>my_pack</strong>
+                <span>12 张贴纸 · 已发布</span>
+                <span className="preview-bar-fill long"><i /></span>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-      <div className="hero-scroll" aria-hidden="true">
-        <span>SCROLL TO PRESS</span>
-        <span className="hero-scroll-line" />
       </div>
     </section>
   )

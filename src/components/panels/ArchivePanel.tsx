@@ -104,7 +104,7 @@ export function ArchivePanel({ cached, urls, refreshCache }: ArchivePanelProps) 
         <button className="btn btn-sm btn-ghost" type="button" onClick={toggleAll} disabled={filtered.length === 0}>
           {allFilteredSelected ? '取消全选' : '全选'}
         </button>
-        <button className="btn btn-sm" type="button" onClick={downloadSelected} disabled={filteredSelected.length === 0}>
+        <button className="btn btn-sm btn-tonal" type="button" onClick={downloadSelected} disabled={filteredSelected.length === 0}>
           <Download size={14} strokeWidth={2} />
           下载所选
         </button>

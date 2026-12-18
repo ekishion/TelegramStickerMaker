@@ -1,40 +1,74 @@
-import { useState } from 'react'
-import { Archive, Clapperboard, ImagePlus, Send, type LucideIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Archive, ArrowLeft, Clapperboard, ImagePlus, Send, Sticker, type LucideIcon } from 'lucide-react'
 import type { CachedSticker } from '../lib/stickerStore'
+import type { WorkbenchTab } from '../lib/tabs'
 import { useStickerUrls } from '../hooks/useStickerUrls'
 import { StaticPanel } from './panels/StaticPanel'
 import { VideoPanel } from './panels/VideoPanel'
 import { TransmitPanel } from './panels/TransmitPanel'
 import { ArchivePanel } from './panels/ArchivePanel'
 
-type TabKey = 'static' | 'video' | 'transmit' | 'archive'
-
-const TABS: { key: TabKey; index: string; title: string; sub: string; icon: LucideIcon }[] = [
-  { key: 'static', index: '01', title: '静态', sub: 'PNG / JPG / WEBP → 512px', icon: ImagePlus },
-  { key: 'video', index: '02', title: '动态', sub: 'GIF / MP4 / WEBM → VP9', icon: Clapperboard },
-  { key: 'transmit', index: '03', title: '传输', sub: 'Bot → Telegram 贴纸包', icon: Send },
-  { key: 'archive', index: '04', title: '档案', sub: 'IndexedDB 本地缓存', icon: Archive }
+const TABS: { key: WorkbenchTab; title: string; icon: LucideIcon }[] = [
+  { key: 'static', title: '静态贴纸', icon: ImagePlus },
+  { key: 'video', title: '动态贴纸', icon: Clapperboard },
+  { key: 'transmit', title: 'Bot 传输', icon: Send },
+  { key: 'archive', title: '本地档案', icon: Archive }
 ]
 
 interface WorkbenchProps {
   cached: CachedSticker[]
   refreshCache: () => Promise<void>
+  initialTab: WorkbenchTab | null
+  onTabChange: (tab: WorkbenchTab) => void
+  onBack: () => void
 }
 
-export function Workbench({ cached, refreshCache }: WorkbenchProps) {
-  const [active, setActive] = useState<TabKey>('static')
+export function Workbench({ cached, refreshCache, initialTab, onTabChange, onBack }: WorkbenchProps) {
+  const [active, setActive] = useState<WorkbenchTab>(initialTab ?? 'static')
   const urls = useStickerUrls(cached)
 
+  useEffect(() => {
+    if (initialTab) setActive(initialTab)
+  }, [initialTab])
+
+  const selectTab = (tab: WorkbenchTab) => {
+    setActive(tab)
+    onTabChange(tab)
+  }
+
   return (
-    <section className="studio" id="studio">
-      <header className="section-head" data-reveal>
-        <span className="eyebrow">02 — THE PRESS</span>
-        <h2>工作台</h2>
-        <p>四个工位，一条流水线：转码、压制、发射、归档。所有重活都在你的浏览器里完成。</p>
+    <div className="app-shell">
+      <header className="app-bar">
+        <div className="app-bar-left">
+          <button className="back-btn" type="button" onClick={onBack}>
+            <ArrowLeft size={15} strokeWidth={2} />
+            首页
+          </button>
+          <span className="app-bar-divider" aria-hidden="true" />
+          <span className="app-bar-brand">
+            <span className="app-bar-mark">
+              <Sticker size={15} strokeWidth={2} />
+            </span>
+            <span>DIE-CUT 工作台</span>
+          </span>
+        </div>
+        <div className="app-bar-right">
+          <span className="app-pill">
+            <span className="app-pill-dot" />
+            本地处理 · {cached.length} 项档案
+          </span>
+        </div>
       </header>
 
-      <div className="workbench" data-reveal>
-        <aside className="wb-rail" role="tablist" aria-orientation="vertical" aria-label="工作台">
+      <main className="app-main">
+        <div className="app-head">
+          <div>
+            <h1>工作台</h1>
+            <p>所有转码在你的浏览器里完成；只有点击上传时，贴纸才会经 Bot API 发给 Telegram。</p>
+          </div>
+        </div>
+
+        <div className="wb-tabs" role="tablist" aria-label="工作台">
           {TABS.map(tab => {
             const Icon = tab.icon
             const selected = active === tab.key
@@ -47,22 +81,16 @@ export function Workbench({ cached, refreshCache }: WorkbenchProps) {
                 aria-selected={selected}
                 aria-controls={`panel-${tab.key}`}
                 className={`wb-tab ${selected ? 'is-active' : ''}`}
-                onClick={() => setActive(tab.key)}
+                onClick={() => selectTab(tab.key)}
               >
-                <span className="wb-tab-index">{tab.index}</span>
-                <span className="wb-tab-icon">
-                  <Icon size={18} strokeWidth={1.8} />
-                </span>
-                <span className="wb-tab-text">
-                  <strong>{tab.title}</strong>
-                  <small>{tab.sub}</small>
-                </span>
+                <Icon size={16} strokeWidth={2} />
+                {tab.title}
               </button>
             )
           })}
-        </aside>
+        </div>
 
-        <div className="wb-stage">
+        <div className="workbench">
           <div
             id="panel-static"
             role="tabpanel"
@@ -100,7 +128,7 @@ export function Workbench({ cached, refreshCache }: WorkbenchProps) {
             <ArchivePanel cached={cached} urls={urls} refreshCache={refreshCache} />
           </div>
         </div>
-      </div>
-    </section>
+      </main>
+    </div>
   )
 }

@@ -173,7 +173,7 @@ export function VideoPanel({ refreshCache }: VideoPanelProps) {
       <DropZone
         accept={VIDEO_ACCEPT.join(',')}
         onFiles={handleFiles}
-        title="把动图或视频拖进铸造台"
+        title="拖入 GIF 或视频，或点击选择"
         hint="支持 GIF / MP4 / WEBM，自动压成 3 秒内的 VP9 WebM"
         badge="MOTION · VP9"
         icon={<Clapperboard size={28} strokeWidth={1.6} />}
@@ -200,7 +200,7 @@ export function VideoPanel({ refreshCache }: VideoPanelProps) {
               <span>{tasks.length}</span>
             </div>
             <div className="queue-actions">
-              <button className="btn btn-sm" type="button" onClick={() => void convertAll()} disabled={convertibleCount === 0 || busy}>
+              <button className="btn btn-sm btn-tonal" type="button" onClick={() => void convertAll()} disabled={convertibleCount === 0 || busy}>
                 <RefreshCw size={14} strokeWidth={2} />
                 转换全部
               </button>
@@ -249,7 +249,7 @@ export function VideoPanel({ refreshCache }: VideoPanelProps) {
                   )}
                   <div className="card-actions">
                     {(task.status === 'pending' || task.status === 'error') && (
-                      <button className="btn btn-sm" type="button" onClick={() => convertSingle(task)} disabled={busy}>
+                      <button className="btn btn-sm btn-tonal" type="button" onClick={() => convertSingle(task)} disabled={busy}>
                         <Play size={13} strokeWidth={2} />
                         转换
                       </button>
@@ -261,7 +261,7 @@ export function VideoPanel({ refreshCache }: VideoPanelProps) {
                       </button>
                     )}
                     <button
-                      className="btn btn-sm btn-ghost danger card-remove"
+                      className="icon-btn danger"
                       type="button"
                       onClick={() => removeTask(task.id)}
                       aria-label={`移除 ${task.name}`}

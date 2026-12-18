@@ -177,8 +177,8 @@ export function StaticPanel({ refreshCache }: StaticPanelProps) {
       <DropZone
         accept={IMAGE_ACCEPT.join(',')}
         onFiles={handleFiles}
-        title="把图片拖进铸造台"
-        hint="或点击选择 PNG / JPG / WEBP，一次可处理多张"
+        title="拖入图片，或点击选择"
+        hint="支持 PNG / JPG / WEBP，可一次批量处理多张"
         badge="STATIC · 512PX"
         icon={<ImagePlus size={28} strokeWidth={1.6} />}
       />
@@ -193,7 +193,7 @@ export function StaticPanel({ refreshCache }: StaticPanelProps) {
       {tasks.length === 0 ? (
         <div className="panel-empty">
           <span className="panel-empty-index">QUEUE / 00</span>
-          <p>拖入文件后，转换结果会自动存入本地档案，并出现在「传输」工位的待发送列表里。</p>
+          <p>转换结果会自动存入本地档案，并出现在「Bot 传输」的待发送列表里。</p>
         </div>
       ) : (
         <div className="queue">
@@ -204,7 +204,7 @@ export function StaticPanel({ refreshCache }: StaticPanelProps) {
               <span>{tasks.length}</span>
             </div>
             <div className="queue-actions">
-              <button className="btn btn-sm" type="button" onClick={() => void convertAll()} disabled={convertibleCount === 0 || busy}>
+              <button className="btn btn-sm btn-tonal" type="button" onClick={() => void convertAll()} disabled={convertibleCount === 0 || busy}>
                 <RefreshCw size={14} strokeWidth={2} />
                 转换全部
               </button>
@@ -253,7 +253,7 @@ export function StaticPanel({ refreshCache }: StaticPanelProps) {
                   )}
                   <div className="card-actions">
                     {(task.status === 'pending' || task.status === 'error') && (
-                      <button className="btn btn-sm" type="button" onClick={() => convertSingle(task)} disabled={busy}>
+                      <button className="btn btn-sm btn-tonal" type="button" onClick={() => convertSingle(task)} disabled={busy}>
                         <Play size={13} strokeWidth={2} />
                         转换
                       </button>
@@ -271,7 +271,7 @@ export function StaticPanel({ refreshCache }: StaticPanelProps) {
                       </button>
                     )}
                     <button
-                      className="btn btn-sm btn-ghost danger card-remove"
+                      className="icon-btn danger"
                       type="button"
                       onClick={() => removeTask(task.id)}
                       aria-label={`移除 ${task.name}`}

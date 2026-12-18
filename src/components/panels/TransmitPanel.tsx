@@ -208,7 +208,7 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
           </div>
           <div className="field-row">
             <button
-              className="btn btn-sm"
+              className="btn btn-sm btn-tonal"
               type="button"
               onClick={() => void validateToken()}
               disabled={!botToken.trim() || validating}
@@ -379,7 +379,7 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
             <span>成功 {uploadResult.success} · 失败 {uploadResult.failed}</span>
           </div>
           {uploadResult.packUrl && (
-            <a className="btn btn-sm btn-ghost" href={uploadResult.packUrl} target="_blank" rel="noreferrer">
+            <a className="btn btn-sm btn-outline" href={uploadResult.packUrl} target="_blank" rel="noreferrer">
               <ExternalLink size={14} strokeWidth={2} />
               打开贴纸包
             </a>
@@ -394,7 +394,7 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
                   </li>
                 ))}
               </ul>
-              <button className="btn btn-sm" type="button" onClick={retryFailed}>
+              <button className="btn btn-sm btn-tonal" type="button" onClick={retryFailed}>
                 <RotateCcw size={14} strokeWidth={2} />
                 重试失败项
               </button>

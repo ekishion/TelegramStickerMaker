@@ -4,6 +4,8 @@
 
 前端使用 **React 19 + Vite + TypeScript**，后端使用 **Go** 编写的 Vercel Serverless Functions。核心转码（Canvas、MediaRecorder、ffmpeg.wasm）全部在浏览器里完成，服务端只做无状态的 Telegram Bot API 代理。
 
+界面采用 Google / Gemini 风格的纯白极简设计：纯白底 + Google Blue 强调色、柔和蓝青渐变光晕、玻璃拟态卡片、Inter + Noto Sans SC + JetBrains Mono 字体，仅使用 Lucide 图标且不含表情符号，深浅色随系统自动切换。页面分为营销落地页与独立工作台（，可用  直接进入对应工位）。
+
 > 旧版 Nuxt 实现归档在 `archive/v1` 分支。
 
 ---
@@ -14,7 +16,7 @@
 - **动态贴纸**：GIF / MP4 / WEBM → VP9 编码的 WebM（≤ 3 秒、≤ 256KB）；合规的 WebM 直接复用；GIF 通过 ffmpeg.wasm 转换，视频通过 MediaRecorder + Canvas 编码并修复容器。
 - **本地档案**：转换结果写入浏览器 IndexedDB（`diecut-sticker-cache`，上限 180 项 / 40MB），支持筛选、下载与删除。
 - **Bot 上传**：验证 Bot Token 后批量上传；自动创建新贴纸包或追加到已有贴纸包；前端按体积分批发送（每批 ≤ 3MB）以适配 Vercel 请求体上限；支持失败项重试。
-- **界面**：中英混排编辑风格、交互式 Canvas 贴纸场、Lucide 图标、无表情符号；支持 `prefers-reduced-motion`。
+- **界面**：Landing + 独立工作台（hash 路由 `#/app`）；纯白极简 + Google Blue 设计体系，自动跟随系统深浅色；Lucide 图标、无表情符号；支持 `prefers-reduced-motion`。
 
 ---
 

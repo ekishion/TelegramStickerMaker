@@ -41,33 +41,47 @@ const SPECS: SpecItem[] = [
 
 export function Specs() {
   return (
-    <section className="specs" id="specs">
-      <header className="section-head" data-reveal>
-        <span className="eyebrow">03 — SPEC SHEET</span>
-        <h2>规格</h2>
-        <p>Telegram 对贴纸的硬性约束，由浏览器端编码器与 Go 代理两侧共同校验。</p>
-      </header>
+    <section className="section" id="specs">
+      <div className="section-inner">
+        <header className="section-head" data-reveal>
+          <span className="eyebrow">SPEC SHEET</span>
+          <h2>贴着 Telegram 的硬性规范</h2>
+          <p>每一个输出都会在浏览器端与 Go 代理两侧共同校验，确保一次通过。</p>
+        </header>
 
-      <div className="specs-list">
-        {SPECS.map(({ num, unit, icon: Icon, title, text }) => (
-          <article className="spec-row" key={title} data-reveal>
-            <span className="spec-num">{num}<small>{unit}</small></span>
-            <span className="spec-icon"><Icon size={20} strokeWidth={1.7} /></span>
-            <div className="spec-copy">
+        <div className="spec-grid">
+          {SPECS.map(({ num, unit, icon: Icon, title, text }, index) => (
+            <article
+              className="spec-card"
+              key={title}
+              data-reveal
+              style={{ transitionDelay: `${index * 70}ms` }}
+            >
+              <div className="spec-top">
+                <span className="spec-icon">
+                  <Icon size={18} strokeWidth={1.9} />
+                </span>
+              </div>
+              <div className="spec-value">
+                {num}
+                <small>{unit}</small>
+              </div>
               <h3>{title}</h3>
               <p>{text}</p>
-            </div>
-          </article>
-        ))}
-      </div>
+            </article>
+          ))}
+        </div>
 
-      <aside className="specs-note" data-reveal>
-        <span className="specs-note-icon"><Lock size={18} strokeWidth={1.8} /></span>
-        <p>
-          <strong>本地优先。</strong>
-          你的文件不会上传到本服务的服务器；只有点击「上传到 Telegram」时，贴纸字节才会经 Bot API 转发给 Telegram。
-        </p>
-      </aside>
+        <aside className="spec-note" data-reveal>
+          <span className="spec-note-icon">
+            <Lock size={17} strokeWidth={1.9} />
+          </span>
+          <p>
+            <strong>本地优先。</strong>
+            你的文件不会上传到本服务的服务器；只有点击「上传到 Telegram」时，贴纸字节才会经 Bot API 转发给 Telegram。
+          </p>
+        </aside>
+      </div>
     </section>
   )
 }
