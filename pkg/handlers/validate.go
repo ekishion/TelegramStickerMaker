@@ -5,8 +5,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/ekishion/TelegramStickerMaker/internal/httpjson"
-	"github.com/ekishion/TelegramStickerMaker/internal/telegram"
+	"github.com/ekishion/TelegramStickerMaker/pkg/httpjson"
+	"github.com/ekishion/TelegramStickerMaker/pkg/telegram"
 )
 
 type validateRequest struct {

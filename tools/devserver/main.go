@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/ekishion/TelegramStickerMaker/internal/handlers"
+	"github.com/ekishion/TelegramStickerMaker/pkg/handlers"
 )
 
 // Local development server that mirrors the Vercel file-based routes.

@@ -22,13 +22,13 @@
 
 | 项 | 限制 | 位置 |
 | :--- | :--- | :--- |
-| 单文件素材上限 | 50 MB | `internal/config/config.go` |
+| 单文件素材上限 | 50 MB | `pkg/config/config.go` |
 | 静态贴纸体积 | ≤ 512 KB | `src/lib/stickerRules.ts` |
 | 视频贴纸体积 | ≤ 256 KB | `src/lib/stickerRules.ts` |
 | 贴纸尺寸 | 长边 512px，另一边 ≤ 512px | `src/lib/stickerRules.ts` |
 | 视频时长 | ≤ 3 秒 | `src/lib/stickerRules.ts` |
 | 单次上传批大小 | ≤ 3 MB / 40 个（前端分批） | `src/lib/api.ts` |
-| 服务端请求体上限 | 4 MB | `internal/config/config.go` |
+| 服务端请求体上限 | 4 MB | `pkg/config/config.go` |
 
 ---
 
@@ -39,8 +39,8 @@ api/                    Vercel Go file-based functions（每个文件导出一�
   config.go             GET  /api/config
   validate.go           POST /api/validate
   upload.go             POST /api/upload
-internal/
-  config/               共享限制常量
+pkg/
+  config/               共享限制常量（shared packages 放在 pkg/：Vercel Go builder 以 handler/api 合成包编译 api/，不能导入 Go 的 internal 包）
   handlers/             端点业务逻辑（可本地复用）
   httpjson/             JSON 响应与错误信封
   telegram/             Telegram Bot API 客户端、重试与批量上传编排

@@ -3,8 +3,8 @@ package handlers
 import (
 	"net/http"
 
-	"github.com/ekishion/TelegramStickerMaker/internal/config"
-	"github.com/ekishion/TelegramStickerMaker/internal/httpjson"
+	"github.com/ekishion/TelegramStickerMaker/pkg/config"
+	"github.com/ekishion/TelegramStickerMaker/pkg/httpjson"
 )
 
 func Config(w http.ResponseWriter, r *http.Request) {

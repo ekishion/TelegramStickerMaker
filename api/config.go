@@ -5,7 +5,7 @@ package handler
 import (
 	"net/http"
 
-	"github.com/ekishion/TelegramStickerMaker/internal/handlers"
+	"github.com/ekishion/TelegramStickerMaker/pkg/handlers"
 )
 
 func Config(w http.ResponseWriter, r *http.Request) {

@@ -12,9 +12,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/ekishion/TelegramStickerMaker/internal/config"
-	"github.com/ekishion/TelegramStickerMaker/internal/httpjson"
-	"github.com/ekishion/TelegramStickerMaker/internal/telegram"
+	"github.com/ekishion/TelegramStickerMaker/pkg/config"
+	"github.com/ekishion/TelegramStickerMaker/pkg/httpjson"
+	"github.com/ekishion/TelegramStickerMaker/pkg/telegram"
 )
 
 var (
