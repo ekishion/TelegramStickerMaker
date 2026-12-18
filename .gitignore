@@ -1,24 +1,15 @@
-# Nuxt dev/build outputs
-.output
-.data
-.nuxt
-.nitro
-.cache
-dist
-
-# Node dependencies
+# Node / build outputs
 node_modules
+dist
+dist-ssr
+coverage
 
-# Logs
-logs
-*.log
-
-# Environment files
+# Local env and editor
 .env
 .env.*
 !.env.example
-
-# IDE / OS
+*.local
+*.log
 .DS_Store
 Thumbs.db
 .fleet
@@ -35,3 +26,6 @@ public/vendor/ffmpeg/
 
 # Claude
 .claude/
+
+# Local Go build output
+/tools/devserver/devserver
