@@ -42,45 +42,43 @@ const SPECS: SpecItem[] = [
 export function Specs() {
   return (
     <section className="section" id="specs">
-      <div className="section-inner">
-        <header className="section-head" data-reveal>
-          <span className="eyebrow">SPEC SHEET</span>
-          <h2>贴着 Telegram 的硬性规范</h2>
-          <p>每一个输出都会在浏览器端与 Go 代理两侧共同校验，确保一次通过。</p>
-        </header>
+      <div className="section-inner specs-layout">
+        <div className="specs-aside">
+          <header className="section-head" data-reveal>
+            <span className="eyebrow">SPEC SHEET</span>
+            <h2>贴着 Telegram 的硬性规范</h2>
+            <p>每一个输出都会在浏览器端与 Go 代理两侧共同校验，确保一次通过。</p>
+          </header>
 
-        <div className="spec-grid">
-          {SPECS.map(({ num, unit, icon: Icon, title, text }, index) => (
-            <article
-              className="spec-card"
-              key={title}
-              data-reveal
-              style={{ transitionDelay: `${index * 70}ms` }}
-            >
-              <div className="spec-top">
-                <span className="spec-icon">
-                  <Icon size={18} strokeWidth={1.9} />
-                </span>
-              </div>
-              <div className="spec-value">
-                {num}
-                <small>{unit}</small>
-              </div>
-              <h3>{title}</h3>
-              <p>{text}</p>
-            </article>
-          ))}
+          <aside className="spec-note" data-reveal>
+            <span className="spec-note-icon">
+              <Lock size={15} strokeWidth={1.9} />
+            </span>
+            <p>
+              <strong>本地优先。</strong>
+              你的文件不会上传到本服务的服务器；只有点击「上传到 Telegram」时，贴纸字节才会经 Bot API 转发给 Telegram。
+            </p>
+          </aside>
         </div>
 
-        <aside className="spec-note" data-reveal>
-          <span className="spec-note-icon">
-            <Lock size={17} strokeWidth={1.9} />
-          </span>
-          <p>
-            <strong>本地优先。</strong>
-            你的文件不会上传到本服务的服务器；只有点击「上传到 Telegram」时，贴纸字节才会经 Bot API 转发给 Telegram。
-          </p>
-        </aside>
+        <div className="spec-table" data-reveal>
+          {SPECS.map(({ num, unit, icon: Icon, title, text }, index) => (
+            <div className="spec-row" key={title}>
+              <span className="spec-index">{String(index + 1).padStart(2, '0')}</span>
+              <span className="spec-icon">
+                <Icon size={15} strokeWidth={1.9} />
+              </span>
+              <div className="spec-copy">
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </div>
+              <span className="spec-value">
+                {num}
+                <small>{unit}</small>
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   )

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CircleAlert, Download, Clapperboard, ListChecks, Play, RefreshCw, Trash2, X } from 'lucide-react'
+import { CircleAlert, Clapperboard, Download, ListChecks, Play, RefreshCw, Trash2, X } from 'lucide-react'
 import { DropZone } from '../DropZone'
 import { formatDuration, formatFileSize } from '../../lib/format'
 import { describeError, STICKER_LIMITS } from '../../lib/stickerRules'
@@ -8,6 +8,9 @@ import { saveSticker } from '../../lib/stickerStore'
 import { fetchConfig } from '../../lib/api'
 import { triggerDownload } from '../../lib/download'
 import { statusText, type TaskStatus } from '../../lib/status'
+import { toast } from '../../lib/toast'
+import { useCommand } from '../../hooks/useCommand'
+import { useFileIntake } from '../../hooks/useFileIntake'
 
 interface VideoTask {
   id: string
@@ -56,8 +59,10 @@ export function VideoPanel({ refreshCache }: VideoPanelProps) {
   }, [])
 
   const busy = tasks.some(task => task.status === 'converting')
-  const convertibleCount = tasks.filter(task => task.status === 'pending' || task.status === 'error').length
+  const pendingCount = tasks.filter(task => task.status === 'pending').length
   const doneCount = tasks.filter(task => task.status === 'done').length
+  const failedCount = tasks.filter(task => task.status === 'error').length
+  const convertibleCount = pendingCount + failedCount
 
   const handleFiles = (files: File[]) => {
     const room = Math.max(0, limits.maxVideoFiles - tasks.length)
@@ -86,12 +91,12 @@ export function VideoPanel({ refreshCache }: VideoPanelProps) {
     setTasks(prev => [...prev, ...next])
   }
 
-  const convertTask = async (task: VideoTask) => {
+  const convertTask = async (task: VideoTask): Promise<boolean> => {
     if (task.file.size > STICKER_LIMITS.maxSourceVideoBytes) {
       setTasks(prev => prev.map(item => item.id === task.id
         ? { ...item, status: 'error', progress: 0, message: '', error: '源视频超过 50MB，请先裁剪' }
         : item))
-      return
+      return false
     }
 
     setTasks(prev => prev.map(item => item.id === task.id
@@ -127,10 +132,12 @@ export function VideoPanel({ refreshCache }: VideoPanelProps) {
         ? { ...item, status: 'done', progress: 100, message: '', result }
         : item))
       await refreshCache()
+      return true
     } catch (error) {
       setTasks(prev => prev.map(item => item.id === task.id
         ? { ...item, status: 'error', progress: 0, message: '', error: describeError(error) }
         : item))
+      return false
     }
   }
 
@@ -140,10 +147,19 @@ export function VideoPanel({ refreshCache }: VideoPanelProps) {
   }
 
   const convertAll = async () => {
+    if (busy) return
     const pending = tasks.filter(task => task.status === 'pending' || task.status === 'error')
+    if (!pending.length) return
+    let ok = 0
+    let failed = 0
     for (const task of pending) {
-      await convertTask(task)
+      if (await convertTask(task)) ok += 1
+      else failed += 1
     }
+    toast(
+      failed > 0 ? `转换完成：${ok} 成功，${failed} 失败` : `转换完成：${ok} 个视频贴纸`,
+      failed > 0 ? 'error' : 'success'
+    )
   }
 
   const downloadOne = (task: VideoTask) => {
@@ -151,9 +167,14 @@ export function VideoPanel({ refreshCache }: VideoPanelProps) {
   }
 
   const downloadAll = () => {
+    let count = 0
     for (const task of tasks) {
-      if (task.status === 'done' && task.result) downloadOne(task)
+      if (task.status === 'done' && task.result) {
+        downloadOne(task)
+        count += 1
+      }
     }
+    if (count > 0) toast(`已开始下载 ${count} 个 WEBM 文件`, 'info')
   }
 
   const removeTask = (id: string) => {
@@ -168,6 +189,11 @@ export function VideoPanel({ refreshCache }: VideoPanelProps) {
     setNotice('')
   }
 
+  useFileIntake(handleFiles)
+  useCommand('convert-all', () => {
+    if (!busy && convertibleCount > 0) void convertAll()
+  })
+
   return (
     <div className="panel">
       <DropZone
@@ -176,12 +202,12 @@ export function VideoPanel({ refreshCache }: VideoPanelProps) {
         title="拖入 GIF 或视频，或点击选择"
         hint="支持 GIF / MP4 / WEBM，自动压成 3 秒内的 VP9 WebM"
         badge="MOTION · VP9"
-        icon={<Clapperboard size={28} strokeWidth={1.6} />}
+        icon={<Clapperboard size={18} strokeWidth={1.9} />}
       />
 
       {notice && (
         <p className="panel-notice">
-          <CircleAlert size={14} strokeWidth={2} />
+          <CircleAlert size={13} strokeWidth={2} />
           {notice}
         </p>
       )}
@@ -194,22 +220,27 @@ export function VideoPanel({ refreshCache }: VideoPanelProps) {
       ) : (
         <div className="queue">
           <div className="queue-head">
-            <div className="queue-title">
-              <ListChecks size={16} strokeWidth={2} />
-              队列
-              <span>{tasks.length}</span>
+            <div className="queue-meta">
+              <div className="queue-title">
+                <ListChecks size={15} strokeWidth={2} />
+                队列
+                <span>{tasks.length}</span>
+              </div>
+              <span className="queue-stats">
+                待处理 {pendingCount} · 完成 {doneCount} · 失败 {failedCount}
+              </span>
             </div>
             <div className="queue-actions">
               <button className="btn btn-sm btn-tonal" type="button" onClick={() => void convertAll()} disabled={convertibleCount === 0 || busy}>
-                <RefreshCw size={14} strokeWidth={2} />
+                <RefreshCw size={13} strokeWidth={2} />
                 转换全部
               </button>
               <button className="btn btn-sm btn-ghost" type="button" onClick={downloadAll} disabled={doneCount === 0}>
-                <Download size={14} strokeWidth={2} />
+                <Download size={13} strokeWidth={2} />
                 下载 WEBM
               </button>
               <button className="btn btn-sm btn-ghost danger" type="button" onClick={clearAll} disabled={tasks.length === 0}>
-                <Trash2 size={14} strokeWidth={2} />
+                <Trash2 size={13} strokeWidth={2} />
                 清空
               </button>
             </div>
@@ -243,20 +274,20 @@ export function VideoPanel({ refreshCache }: VideoPanelProps) {
                   )}
                   {task.error && (
                     <p className="card-error">
-                      <CircleAlert size={13} strokeWidth={2} />
+                      <CircleAlert size={12} strokeWidth={2} />
                       {task.error}
                     </p>
                   )}
                   <div className="card-actions">
                     {(task.status === 'pending' || task.status === 'error') && (
                       <button className="btn btn-sm btn-tonal" type="button" onClick={() => convertSingle(task)} disabled={busy}>
-                        <Play size={13} strokeWidth={2} />
-                        转换
+                        <Play size={12} strokeWidth={2} />
+                        {task.status === 'error' ? '重试' : '转换'}
                       </button>
                     )}
                     {task.result && (
                       <button className="btn btn-sm btn-ghost" type="button" onClick={() => downloadOne(task)}>
-                        <Download size={13} strokeWidth={2} />
+                        <Download size={12} strokeWidth={2} />
                         WEBM
                       </button>
                     )}
@@ -266,7 +297,7 @@ export function VideoPanel({ refreshCache }: VideoPanelProps) {
                       onClick={() => removeTask(task.id)}
                       aria-label={`移除 ${task.name}`}
                     >
-                      <X size={14} strokeWidth={2} />
+                      <X size={13} strokeWidth={2} />
                     </button>
                   </div>
                 </div>

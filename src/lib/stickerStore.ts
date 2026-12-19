@@ -171,3 +171,11 @@ async function pruneStickers(protectedIds: string[] = []) {
     totalSize -= entry.size
   }
 }
+
+export async function renameSticker(id: string, name: string) {
+  const existing = await withStore<CachedSticker | undefined>('readonly', store => store.get(id))
+  if (!existing) return undefined
+  const record: CachedSticker = { ...existing, name }
+  await withStore('readwrite', store => store.put(record))
+  return record
+}

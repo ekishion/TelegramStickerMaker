@@ -10,17 +10,13 @@ export function Hero({ onOpenApp }: HeroProps) {
     <section className="hero" id="top">
       <div className="hero-bg" aria-hidden="true">
         <div className="hero-grid" />
-        <span className="aurora aurora-a" />
-        <span className="aurora aurora-b" />
-        <span className="aurora aurora-c" />
+        <span className="hero-glow" />
       </div>
 
       <div className="hero-inner">
         <span className="hero-badge">
-          <span className="hero-badge-icon">
-            <Sparkles size={13} strokeWidth={2.2} />
-          </span>
-          本地优先 · 浏览器内完成转码
+          <span className="hero-badge-dot" />
+          LOCAL-FIRST · 浏览器本地转码
         </span>
 
         <h1 className="hero-title">
@@ -34,77 +30,77 @@ export function Hero({ onOpenApp }: HeroProps) {
 
         <button className="prompt-bar" type="button" onClick={() => onOpenApp()}>
           <span className="prompt-bar-icon">
-            <Sparkles size={17} strokeWidth={2} />
+            <Sparkles size={16} strokeWidth={2} />
           </span>
           <span className="prompt-bar-text">拖入图片、GIF 或视频，即刻制作贴纸…</span>
+          <kbd>Ctrl V</kbd>
           <span className="prompt-bar-go">
-            <ArrowRight size={18} strokeWidth={2.2} />
+            <ArrowRight size={16} strokeWidth={2.2} />
           </span>
         </button>
 
         <div className="hero-chips">
           <button className="hero-chip" type="button" onClick={() => onOpenApp('static')}>
-            <ImagePlus size={15} strokeWidth={2} />
+            <ImagePlus size={14} strokeWidth={2} />
             静态贴纸 · 512px
           </button>
           <button className="hero-chip" type="button" onClick={() => onOpenApp('video')}>
-            <Clapperboard size={15} strokeWidth={2} />
+            <Clapperboard size={14} strokeWidth={2} />
             动态贴纸 · VP9 · 3s
           </button>
           <button className="hero-chip" type="button" onClick={() => onOpenApp('transmit')}>
-            <Send size={15} strokeWidth={2} />
+            <Send size={14} strokeWidth={2} />
             Bot 上传
           </button>
         </div>
 
         <div className="hero-preview" aria-hidden="true">
-          <div className="hero-preview-inner">
-            <div className="preview-bar">
-              <div className="preview-dots">
-                <span className="preview-dot" />
-                <span className="preview-dot" />
-                <span className="preview-dot" />
-              </div>
-              <div className="preview-tabs">
-                <span className="preview-tab active">
-                  <ImagePlus size={12} strokeWidth={2} />
-                  静态
-                </span>
-                <span className="preview-tab">
-                  <Clapperboard size={12} strokeWidth={2} />
-                  动态
-                </span>
-                <span className="preview-tab">
-                  <Send size={12} strokeWidth={2} />
-                  传输
-                </span>
-              </div>
+          <div className="preview-bar">
+            <div className="preview-dots">
+              <span className="preview-dot" />
+              <span className="preview-dot" />
+              <span className="preview-dot" />
             </div>
-            <div className="preview-body">
-              <div className="preview-card">
-                <span className="preview-thumb">
-                  <ImagePlus size={26} strokeWidth={1.6} />
-                </span>
-                <strong>photo-01.png</strong>
-                <span>512 × 512 · 4.2 KB</span>
-                <span className="preview-bar-fill"><i /></span>
-              </div>
-              <div className="preview-card">
-                <span className="preview-thumb b">
-                  <Clapperboard size={26} strokeWidth={1.6} />
-                </span>
-                <strong>motion.gif</strong>
-                <span>VP9 · 3.0s · 184 KB</span>
-                <span className="preview-bar-fill short"><i /></span>
-              </div>
-              <div className="preview-card">
-                <span className="preview-thumb c">
-                  <Send size={26} strokeWidth={1.6} />
-                </span>
-                <strong>my_pack</strong>
-                <span>12 张贴纸 · 已发布</span>
-                <span className="preview-bar-fill long"><i /></span>
-              </div>
+            <div className="preview-tabs">
+              <span className="preview-tab active">
+                <ImagePlus size={12} strokeWidth={2} />
+                静态
+              </span>
+              <span className="preview-tab">
+                <Clapperboard size={12} strokeWidth={2} />
+                动态
+              </span>
+              <span className="preview-tab">
+                <Send size={12} strokeWidth={2} />
+                传输
+              </span>
+            </div>
+            <span className="preview-meta">LOCAL · 0 UPLOAD</span>
+          </div>
+          <div className="preview-body">
+            <div className="preview-card">
+              <span className="preview-thumb">
+                <ImagePlus size={24} strokeWidth={1.6} />
+              </span>
+              <strong>photo-01.png</strong>
+              <span>512 × 512 · 4.2 KB</span>
+              <span className="preview-bar-fill"><i /></span>
+            </div>
+            <div className="preview-card">
+              <span className="preview-thumb b">
+                <Clapperboard size={24} strokeWidth={1.6} />
+              </span>
+              <strong>motion.gif</strong>
+              <span>VP9 · 3.0s · 184 KB</span>
+              <span className="preview-bar-fill short"><i /></span>
+            </div>
+            <div className="preview-card">
+              <span className="preview-thumb c">
+                <Send size={24} strokeWidth={1.6} />
+              </span>
+              <strong>my_pack</strong>
+              <span>12 张贴纸 · 已发布</span>
+              <span className="preview-bar-fill long"><i /></span>
             </div>
           </div>
         </div>

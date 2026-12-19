@@ -23,7 +23,6 @@ export function DropZone({ accept, onFiles, title, hint, badge, icon }: DropZone
 
   const onDragOver = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault()
-    setDrag(true)
   }
 
   const onDragLeave = (event: DragEvent<HTMLDivElement>) => {
@@ -33,6 +32,7 @@ export function DropZone({ accept, onFiles, title, hint, badge, icon }: DropZone
 
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault()
+    event.stopPropagation()
     setDrag(false)
     handleFiles(event.dataTransfer.files)
   }
@@ -50,6 +50,7 @@ export function DropZone({ accept, onFiles, title, hint, badge, icon }: DropZone
         }
       }}
       onDragOver={onDragOver}
+      onDragEnter={() => setDrag(true)}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
@@ -65,12 +66,13 @@ export function DropZone({ accept, onFiles, title, hint, badge, icon }: DropZone
           event.currentTarget.value = ''
         }}
       />
-      <span className="dropzone-icon">{icon ?? <CloudUpload size={28} strokeWidth={1.6} />}</span>
+      <span className="dropzone-icon">{icon ?? <CloudUpload size={18} strokeWidth={1.9} />}</span>
       <div className="dropzone-copy">
         <strong>{title}</strong>
         <span>{hint}</span>
       </div>
       <span className="dropzone-badge">{badge}</span>
+      <kbd>Ctrl V</kbd>
     </div>
   )
 }

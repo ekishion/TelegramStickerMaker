@@ -8,6 +8,9 @@ import { saveSticker } from '../../lib/stickerStore'
 import { fetchConfig } from '../../lib/api'
 import { triggerDownload } from '../../lib/download'
 import { statusText, type TaskStatus } from '../../lib/status'
+import { toast } from '../../lib/toast'
+import { useCommand } from '../../hooks/useCommand'
+import { useFileIntake } from '../../hooks/useFileIntake'
 
 interface ImageTaskResult {
   png?: StickerOutput
@@ -66,8 +69,10 @@ export function StaticPanel({ refreshCache }: StaticPanelProps) {
   }, [])
 
   const busy = tasks.some(task => task.status === 'converting')
-  const convertibleCount = tasks.filter(task => task.status === 'pending' || task.status === 'error').length
+  const pendingCount = tasks.filter(task => task.status === 'pending').length
   const doneCount = tasks.filter(task => task.status === 'done').length
+  const failedCount = tasks.filter(task => task.status === 'error').length
+  const convertibleCount = pendingCount + failedCount
 
   const handleFiles = (files: File[]) => {
     const room = Math.max(0, limits.maxImageFiles - tasks.length)
@@ -95,7 +100,7 @@ export function StaticPanel({ refreshCache }: StaticPanelProps) {
     setTasks(prev => [...prev, ...next])
   }
 
-  const convertTask = async (task: ImageTask) => {
+  const convertTask = async (task: ImageTask): Promise<boolean> => {
     setTasks(prev => prev.map(item => item.id === task.id
       ? { ...item, status: 'converting', progress: 12, error: '' }
       : item))
@@ -130,10 +135,12 @@ export function StaticPanel({ refreshCache }: StaticPanelProps) {
           }
         : item))
       await refreshCache()
+      return true
     } catch (error) {
       setTasks(prev => prev.map(item => item.id === task.id
         ? { ...item, status: 'error', progress: 0, error: describeError(error) }
         : item))
+      return false
     }
   }
 
@@ -143,10 +150,19 @@ export function StaticPanel({ refreshCache }: StaticPanelProps) {
   }
 
   const convertAll = async () => {
+    if (busy) return
     const pending = tasks.filter(task => task.status === 'pending' || task.status === 'error')
+    if (!pending.length) return
+    let ok = 0
+    let failed = 0
     for (const task of pending) {
-      await convertTask(task)
+      if (await convertTask(task)) ok += 1
+      else failed += 1
     }
+    toast(
+      failed > 0 ? `转换完成：${ok} 成功，${failed} 失败` : `转换完成：${ok} 张贴纸`,
+      failed > 0 ? 'error' : 'success'
+    )
   }
 
   const downloadOne = (task: ImageTask, format: 'png' | 'webp') => {
@@ -155,9 +171,14 @@ export function StaticPanel({ refreshCache }: StaticPanelProps) {
   }
 
   const downloadAll = (format: 'png' | 'webp') => {
+    let count = 0
     for (const task of tasks) {
-      if (task.status === 'done' && task.result?.[format]) downloadOne(task, format)
+      if (task.status === 'done' && task.result?.[format]) {
+        downloadOne(task, format)
+        count += 1
+      }
     }
+    if (count > 0) toast(`已开始下载 ${count} 个 ${format.toUpperCase()} 文件`, 'info')
   }
 
   const removeTask = (id: string) => {
@@ -172,6 +193,11 @@ export function StaticPanel({ refreshCache }: StaticPanelProps) {
     setNotice('')
   }
 
+  useFileIntake(handleFiles)
+  useCommand('convert-all', () => {
+    if (!busy && convertibleCount > 0) void convertAll()
+  })
+
   return (
     <div className="panel">
       <DropZone
@@ -180,12 +206,12 @@ export function StaticPanel({ refreshCache }: StaticPanelProps) {
         title="拖入图片，或点击选择"
         hint="支持 PNG / JPG / WEBP，可一次批量处理多张"
         badge="STATIC · 512PX"
-        icon={<ImagePlus size={28} strokeWidth={1.6} />}
+        icon={<ImagePlus size={18} strokeWidth={1.9} />}
       />
 
       {notice && (
         <p className="panel-notice">
-          <CircleAlert size={14} strokeWidth={2} />
+          <CircleAlert size={13} strokeWidth={2} />
           {notice}
         </p>
       )}
@@ -193,31 +219,36 @@ export function StaticPanel({ refreshCache }: StaticPanelProps) {
       {tasks.length === 0 ? (
         <div className="panel-empty">
           <span className="panel-empty-index">QUEUE / 00</span>
-          <p>转换结果会自动存入本地档案，并出现在「Bot 传输」的待发送列表里。</p>
+          <p>拖入文件、点击选择，或直接 Ctrl+V 粘贴。转换结果会自动存入本地档案，并出现在「Bot 传输」的待发送列表里。</p>
         </div>
       ) : (
         <div className="queue">
           <div className="queue-head">
-            <div className="queue-title">
-              <ListChecks size={16} strokeWidth={2} />
-              队列
-              <span>{tasks.length}</span>
+            <div className="queue-meta">
+              <div className="queue-title">
+                <ListChecks size={15} strokeWidth={2} />
+                队列
+                <span>{tasks.length}</span>
+              </div>
+              <span className="queue-stats">
+                待处理 {pendingCount} · 完成 {doneCount} · 失败 {failedCount}
+              </span>
             </div>
             <div className="queue-actions">
               <button className="btn btn-sm btn-tonal" type="button" onClick={() => void convertAll()} disabled={convertibleCount === 0 || busy}>
-                <RefreshCw size={14} strokeWidth={2} />
+                <RefreshCw size={13} strokeWidth={2} />
                 转换全部
               </button>
               <button className="btn btn-sm btn-ghost" type="button" onClick={() => downloadAll('png')} disabled={doneCount === 0}>
-                <Download size={14} strokeWidth={2} />
+                <Download size={13} strokeWidth={2} />
                 PNG
               </button>
               <button className="btn btn-sm btn-ghost" type="button" onClick={() => downloadAll('webp')} disabled={doneCount === 0}>
-                <Download size={14} strokeWidth={2} />
+                <Download size={13} strokeWidth={2} />
                 WEBP
               </button>
               <button className="btn btn-sm btn-ghost danger" type="button" onClick={clearAll} disabled={tasks.length === 0}>
-                <Trash2 size={14} strokeWidth={2} />
+                <Trash2 size={13} strokeWidth={2} />
                 清空
               </button>
             </div>
@@ -247,26 +278,26 @@ export function StaticPanel({ refreshCache }: StaticPanelProps) {
                   )}
                   {task.error && (
                     <p className="card-error">
-                      <CircleAlert size={13} strokeWidth={2} />
+                      <CircleAlert size={12} strokeWidth={2} />
                       {task.error}
                     </p>
                   )}
                   <div className="card-actions">
                     {(task.status === 'pending' || task.status === 'error') && (
                       <button className="btn btn-sm btn-tonal" type="button" onClick={() => convertSingle(task)} disabled={busy}>
-                        <Play size={13} strokeWidth={2} />
-                        转换
+                        <Play size={12} strokeWidth={2} />
+                        {task.status === 'error' ? '重试' : '转换'}
                       </button>
                     )}
                     {task.result?.png && (
                       <button className="btn btn-sm btn-ghost" type="button" onClick={() => downloadOne(task, 'png')}>
-                        <Download size={13} strokeWidth={2} />
+                        <Download size={12} strokeWidth={2} />
                         PNG
                       </button>
                     )}
                     {task.result?.webp && (
                       <button className="btn btn-sm btn-ghost" type="button" onClick={() => downloadOne(task, 'webp')}>
-                        <Download size={13} strokeWidth={2} />
+                        <Download size={12} strokeWidth={2} />
                         WEBP
                       </button>
                     )}
@@ -276,7 +307,7 @@ export function StaticPanel({ refreshCache }: StaticPanelProps) {
                       onClick={() => removeTask(task.id)}
                       aria-label={`移除 ${task.name}`}
                     >
-                      <X size={14} strokeWidth={2} />
+                      <X size={13} strokeWidth={2} />
                     </button>
                   </div>
                 </div>

@@ -5,6 +5,7 @@ import {
   CircleAlert,
   CircleCheck,
   CloudUpload,
+  Copy,
   Eye,
   EyeOff,
   ExternalLink,
@@ -21,13 +22,18 @@ import { describeError } from '../../lib/stickerRules'
 import { DEFAULT_EMOJI_ID, EMOJI_PRESETS, emojiGlyph } from '../../lib/emoji'
 import { formatFileSize } from '../../lib/format'
 import type { CachedSticker } from '../../lib/stickerStore'
+import { toast } from '../../lib/toast'
+import { useCommand } from '../../hooks/useCommand'
 
 interface TransmitPanelProps {
   cached: CachedSticker[]
   urls: Record<string, string>
+  cacheReady: boolean
 }
 
 const STORAGE_KEY = 'diecut:telegram-config'
+const REMEMBER_KEY = 'diecut:telegram-remember'
+const TOKEN_KEY = 'diecut:telegram-token'
 
 interface StoredConfig {
   userId: string
@@ -55,9 +61,21 @@ function readStoredConfig(): StoredConfig {
   }
 }
 
-export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
+function readRememberedToken(): { token: string; remember: boolean } {
+  try {
+    const remember = window.localStorage.getItem(REMEMBER_KEY) === '1'
+    const token = remember ? window.localStorage.getItem(TOKEN_KEY) ?? '' : ''
+    return { token, remember }
+  } catch {
+    return { token: '', remember: false }
+  }
+}
+
+export function TransmitPanel({ cached, urls, cacheReady }: TransmitPanelProps) {
   const [initial] = useState(readStoredConfig)
-  const [botToken, setBotToken] = useState('')
+  const [rememberInit] = useState(readRememberedToken)
+  const [botToken, setBotToken] = useState(rememberInit.token)
+  const [rememberToken, setRememberToken] = useState(rememberInit.remember)
   const [showToken, setShowToken] = useState(false)
   const [validating, setValidating] = useState(false)
   const [botInfo, setBotInfo] = useState<BotInfo | null>(null)
@@ -71,8 +89,10 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
   const [uploadProgress, setUploadProgress] = useState({ done: 0, total: 0 })
   const [uploadResult, setUploadResult] = useState<UploadResult | null>(null)
   const [uploadError, setUploadError] = useState('')
+  const [copied, setCopied] = useState(false)
 
-  // Persist everything except the bot token: credentials stay in memory only.
+  // Persist everything except the bot token: credentials stay in memory only
+  // unless the user explicitly enables "remember token".
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ userId, packName, packTitle, emojiId }))
@@ -112,6 +132,35 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
     setSelected(allSelected ? [] : cached.map(sticker => sticker.id))
   }
 
+  const updateToken = (value: string) => {
+    setBotToken(value)
+    setBotInfo(null)
+    setTokenError('')
+    if (rememberToken) {
+      try {
+        if (value.trim()) window.localStorage.setItem(TOKEN_KEY, value.trim())
+        else window.localStorage.removeItem(TOKEN_KEY)
+      } catch {
+        // Ignore storage failures.
+      }
+    }
+  }
+
+  const toggleRemember = (checked: boolean) => {
+    setRememberToken(checked)
+    try {
+      if (checked) {
+        window.localStorage.setItem(REMEMBER_KEY, '1')
+        if (botToken.trim()) window.localStorage.setItem(TOKEN_KEY, botToken.trim())
+      } else {
+        window.localStorage.removeItem(REMEMBER_KEY)
+        window.localStorage.removeItem(TOKEN_KEY)
+      }
+    } catch {
+      // Ignore storage failures.
+    }
+  }
+
   const validateToken = async () => {
     const token = botToken.trim()
     if (!token) return
@@ -121,8 +170,11 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
     try {
       const bot = await validateBotToken(token)
       setBotInfo(bot)
+      toast(`Bot 连接成功 @${bot.username}`, 'success')
     } catch (error) {
-      setTokenError(describeError(error))
+      const message = describeError(error)
+      setTokenError(message)
+      toast(message, 'error')
     } finally {
       setValidating(false)
     }
@@ -147,8 +199,16 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
         stickers: chosen.map(sticker => ({ name: sticker.name, blob: sticker.blob }))
       }, (done, total) => setUploadProgress({ done, total }))
       setUploadResult(result)
+      toast(
+        result.failed > 0
+          ? `上传完成：${result.success} 成功，${result.failed} 失败`
+          : `上传完成：${result.success} 张贴纸已发布`,
+        result.failed > 0 ? 'error' : 'success'
+      )
     } catch (error) {
-      setUploadError(describeError(error))
+      const message = describeError(error)
+      setUploadError(message)
+      toast(message, 'error')
     } finally {
       setUploading(false)
     }
@@ -165,6 +225,21 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
     void runUpload(retryIds)
   }
 
+  const copyPackLink = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      toast('贴纸包链接已复制', 'success')
+      window.setTimeout(() => setCopied(false), 1500)
+    } catch {
+      toast('复制失败，请手动复制链接', 'error')
+    }
+  }
+
+  useCommand('upload', () => {
+    if (canUpload) void runUpload(selected)
+  })
+
   const progressPercent = uploadProgress.total > 0
     ? Math.round((uploadProgress.done / uploadProgress.total) * 100)
     : 8
@@ -176,23 +251,30 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
           <span className="conn-dot" />
           {connectionLabel}
         </span>
-        <span className="conn-hint">Token 仅随请求发送，不会写入本地存储</span>
+        <div className="conn-side">
+          <label className="switch" title="Token 仅保存在本机浏览器，可随时关闭清除">
+            <input
+              type="checkbox"
+              checked={rememberToken}
+              onChange={event => toggleRemember(event.target.checked)}
+            />
+            <span className="switch-track"><span className="switch-thumb" /></span>
+            记住 Token
+          </label>
+          <span className="conn-hint">仅随请求发送</span>
+        </div>
       </div>
 
       <div className="form-grid">
         <div className="field field-wide">
           <label htmlFor="tg-token">Bot Token</label>
           <div className="input-wrap">
-            <KeyRound size={15} strokeWidth={1.9} className="input-icon" />
+            <KeyRound size={14} strokeWidth={1.9} className="input-icon" />
             <input
               id="tg-token"
               type={showToken ? 'text' : 'password'}
               value={botToken}
-              onChange={event => {
-                setBotToken(event.target.value)
-                setBotInfo(null)
-                setTokenError('')
-              }}
+              onChange={event => updateToken(event.target.value)}
               placeholder="123456:ABC-DEF..."
               autoComplete="off"
               spellCheck={false}
@@ -203,7 +285,7 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
               onClick={() => setShowToken(value => !value)}
               aria-label={showToken ? '隐藏 Token' : '显示 Token'}
             >
-              {showToken ? <EyeOff size={15} strokeWidth={1.9} /> : <Eye size={15} strokeWidth={1.9} />}
+              {showToken ? <EyeOff size={14} strokeWidth={1.9} /> : <Eye size={14} strokeWidth={1.9} />}
             </button>
           </div>
           <div className="field-row">
@@ -214,19 +296,19 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
               disabled={!botToken.trim() || validating}
             >
               {validating
-                ? <LoaderCircle size={14} className="spin" />
-                : <CircleCheck size={14} strokeWidth={2} />}
+                ? <LoaderCircle size={13} className="spin" />
+                : <CircleCheck size={13} strokeWidth={2} />}
               验证连接
             </button>
             {tokenError && (
               <span className="inline-error">
-                <CircleAlert size={13} strokeWidth={2} />
+                <CircleAlert size={12} strokeWidth={2} />
                 {tokenError}
               </span>
             )}
             {botInfo && !tokenError && (
               <span className="inline-ok">
-                <CircleCheck size={13} strokeWidth={2} />
+                <CircleCheck size={12} strokeWidth={2} />
                 @{botInfo.username}
               </span>
             )}
@@ -236,7 +318,7 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
         <div className="field">
           <label htmlFor="tg-user">User ID</label>
           <div className="input-wrap">
-            <User size={15} strokeWidth={1.9} className="input-icon" />
+            <User size={14} strokeWidth={1.9} className="input-icon" />
             <input
               id="tg-user"
               value={userId}
@@ -251,7 +333,7 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
         <div className="field">
           <label htmlFor="tg-pack">Pack Name</label>
           <div className="input-wrap">
-            <Sticker size={15} strokeWidth={1.9} className="input-icon" />
+            <Sticker size={14} strokeWidth={1.9} className="input-icon" />
             <input
               id="tg-pack"
               value={packName}
@@ -265,7 +347,7 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
         <div className="field">
           <label htmlFor="tg-title">Pack Title</label>
           <div className="input-wrap">
-            <PenLine size={15} strokeWidth={1.9} className="input-icon" />
+            <PenLine size={14} strokeWidth={1.9} className="input-icon" />
             <input
               id="tg-title"
               value={packTitle}
@@ -279,36 +361,42 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
         <div className="field">
           <label htmlFor="tg-emoji">关联 Emoji</label>
           <div className="input-wrap select-wrap">
-            <Smile size={15} strokeWidth={1.9} className="input-icon" />
+            <Smile size={14} strokeWidth={1.9} className="input-icon" />
             <select id="tg-emoji" value={emojiId} onChange={event => setEmojiId(event.target.value)}>
               {EMOJI_PRESETS.map(preset => (
                 <option key={preset.id} value={preset.id}>{preset.label}</option>
               ))}
             </select>
-            <ChevronDown size={15} strokeWidth={1.9} className="select-chevron" />
+            <ChevronDown size={14} strokeWidth={1.9} className="select-chevron" />
           </div>
         </div>
       </div>
 
       <div className="picker">
         <div className="picker-head">
-          <div className="queue-title">
-            <Sticker size={16} strokeWidth={2} />
-            待发送贴纸
-            <span>{cached.length}</span>
+          <div className="queue-meta">
+            <div className="queue-title">
+              <Sticker size={15} strokeWidth={2} />
+              待发送贴纸
+              <span>{cached.length}</span>
+            </div>
           </div>
           <button
             className="btn btn-sm btn-ghost"
             type="button"
             onClick={toggleAll}
-            disabled={cached.length === 0}
+            disabled={!cacheReady || cached.length === 0}
           >
             {allSelected ? '取消全选' : '全选'}
           </button>
         </div>
 
-        {cached.length === 0 ? (
-          <p className="picker-empty">还没有可发送的贴纸，先在「静态」或「动态」工位完成转换。</p>
+        {!cacheReady ? (
+          <div className="picker-grid" aria-hidden="true">
+            {[0, 1, 2, 3].map(index => <div className="skeleton skeleton-tile" key={index} />)}
+          </div>
+        ) : cached.length === 0 ? (
+          <p className="picker-empty">还没有可发送的贴纸，先在「静态贴纸」或「动态贴纸」完成转换。</p>
         ) : (
           <div className="picker-grid">
             {cached.map(sticker => {
@@ -327,7 +415,7 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
                   </span>
                   <span className="picker-name">{sticker.name}</span>
                   <span className="picker-size">{formatFileSize(sticker.size)}</span>
-                  <span className="picker-check"><Check size={12} strokeWidth={3} /></span>
+                  <span className="picker-check"><Check size={11} strokeWidth={3} /></span>
                 </label>
               )
             })}
@@ -339,6 +427,7 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
         <div className="upload-summary">
           <span>已选 {selected.length} 个</span>
           {selected.length > 0 && <span>{formatFileSize(selectedBytes)}</span>}
+          <kbd>Ctrl Enter</kbd>
         </div>
         <button
           className="btn btn-primary"
@@ -346,7 +435,7 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
           onClick={() => void runUpload(selected)}
           disabled={!canUpload}
         >
-          {uploading ? <LoaderCircle size={16} className="spin" /> : <CloudUpload size={16} strokeWidth={2} />}
+          {uploading ? <LoaderCircle size={14} className="spin" /> : <CloudUpload size={14} strokeWidth={2} />}
           {uploading ? '正在上传' : '上传到 Telegram'}
         </button>
       </div>
@@ -366,7 +455,7 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
 
       {uploadError && (
         <p className="panel-notice error">
-          <CircleAlert size={14} strokeWidth={2} />
+          <CircleAlert size={13} strokeWidth={2} />
           {uploadError}
         </p>
       )}
@@ -374,15 +463,25 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
       {uploadResult && (
         <div className="upload-result">
           <div className="upload-result-head">
-            <CircleCheck size={18} strokeWidth={2} />
+            <CircleCheck size={16} strokeWidth={2} />
             <strong>上传完成</strong>
             <span>成功 {uploadResult.success} · 失败 {uploadResult.failed}</span>
           </div>
           {uploadResult.packUrl && (
-            <a className="btn btn-sm btn-outline" href={uploadResult.packUrl} target="_blank" rel="noreferrer">
-              <ExternalLink size={14} strokeWidth={2} />
-              打开贴纸包
-            </a>
+            <div className="result-actions">
+              <a className="btn btn-sm btn-outline" href={uploadResult.packUrl} target="_blank" rel="noreferrer">
+                <ExternalLink size={13} strokeWidth={2} />
+                打开贴纸包
+              </a>
+              <button
+                className="btn btn-sm btn-ghost"
+                type="button"
+                onClick={() => void copyPackLink(uploadResult.packUrl as string)}
+              >
+                {copied ? <Check size={13} strokeWidth={2} /> : <Copy size={13} strokeWidth={2} />}
+                {copied ? '已复制' : '复制链接'}
+              </button>
+            </div>
           )}
           {uploadResult.failedFiles.length > 0 && (
             <div className="upload-failed">
@@ -395,7 +494,7 @@ export function TransmitPanel({ cached, urls }: TransmitPanelProps) {
                 ))}
               </ul>
               <button className="btn btn-sm btn-tonal" type="button" onClick={retryFailed}>
-                <RotateCcw size={14} strokeWidth={2} />
+                <RotateCcw size={13} strokeWidth={2} />
                 重试失败项
               </button>
             </div>
